@@ -5,7 +5,7 @@
 **Decide:** Salchorizo (Zyra)
 **Issue:** sin issue (el Linear conectado a la sesión era el de SICDA, no el de FNF Echoes)
 **Rama:** `zyra/fix/FIX-camara-zombie-cinta`
-**PR:** (se rellena al abrirla)
+**PR:** #54
 **Relacionados:** ADR-0008 (la cinta como un solo filtro), trampa nº 33
 
 ## Contexto
