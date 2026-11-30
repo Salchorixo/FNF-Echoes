@@ -158,3 +158,8 @@ mismo formato: síntoma → causa → qué hacer.
 - **Causa:** `PlayState.openSubState` pone `MusicBeatState.skipTransIn = true` si algo abre un subestado antes de que la canción termine de crearse, y el motor decide la llegada en `createPost`, antes del `postCreate` de los scripts de canción.
 - **Qué hacer:** el script de canción pide la llegada él mismo en su `postCreate`: `PlayState.instance.startTransition(null)`. Para saber si toca, la mitad que sale deja una marca en `FlxG.save.data`. Ejemplo: `songs/tapeSong.hx` con `FlxG.save.data.echoesTapeTrans` (BE-63).
 
+
+### 33. Una cámara sacada de `FlxG.game` sobrevive al cambio de estado como "zombi"
+- **Síntoma:** al entrar en una canción desde el menú, la imagen del juego queda aplastada en una línea horizontal blanca y no se ven ni Zyra ni el fondo; el HUD sí. Reiniciar la canción lo arregla.
+- **Causa:** al cambiar de estado, Flixel **primero** destruye las cámaras (`FlxG.cameras.reset()`, que deja `cam.flashSprite` en `null`) y **después** avisa con `preStateSwitch`. Una cámara que se movió fuera de `FlxG.game` (las del OSD que `vhsShader.lift` saca de la cinta) ya no se puede encontrar por `cam.flashSprite`, se queda en la capa de fuera y vuelve a `FlxG.game` sin cámara viva, con el shader que tuviera puesto (la cinta mordida: la línea).
+- **Qué hacer:** quien saque el `flashSprite` de una cámara de su sitio guarda la pareja `{cam, sprite}` al moverlo y, al devolverlo, solo devuelve los de cámaras que sigan en `FlxG.cameras.list`. Ejemplo: `lifted` en `scripts/effects/vhsShader.hx`.
