@@ -39,6 +39,10 @@ var excluded = [];
 var gameShader = null;
 var clip = null;          // the window's rectangle, FlxG.game.scrollRect
 var deckLayer = null;     // above FlxG.game: the excluded cameras, out of the tape
+// {cam, sprite} of every lifted camera. The sprite is kept apart because Flixel destroys the cameras (and empties
+// cam.flashSprite) BEFORE it warns anyone of a state change: without it the dead camera's picture stayed in the layer,
+// went back into FlxG.game and was drawn over the next state forever (with the chewed tape on it: a white line).
+var lifted = [];
 var start = 0.0;
 var seed = 0.0;
 var cutSeed = 0.0;
@@ -105,11 +109,21 @@ function lift(cam) {
 		var host = FlxG.game.parent;
 		host.addChildAt(deckLayer, host.getChildIndex(FlxG.game) + 1);
 	}
+	for (l in lifted) if (l.cam == cam) return;
 	deckLayer.addChild(cam.flashSprite);
+	lifted.push({cam: cam, sprite: cam.flashSprite});
+}
+
+function isAlive(cam) {
+	return FlxG.cameras.list.indexOf(cam) != -1;
 }
 
 function drop(cam) {
-	if (deckLayer != null && cam != null && cam.flashSprite != null && cam.flashSprite.parent == deckLayer) deckLayer.removeChild(cam.flashSprite);
+	for (l in lifted.copy()) {
+		if (l.cam != cam) continue;
+		if (deckLayer != null && l.sprite.parent == deckLayer) deckLayer.removeChild(l.sprite);
+		lifted.remove(l);
+	}
 	excluded.remove(cam);
 }
 
@@ -128,12 +142,15 @@ function detach() {
 		clip = null;
 	}
 	if (deckLayer != null) {
-		// a lifted camera that is still alive goes back into the game, where Flixel keeps its cameras (under its input layer)
-		while (deckLayer.numChildren > 0) FlxG.game.addChildAt(deckLayer.getChildAt(0), FlxG.game.getChildIndex(FlxG.game._inputContainer));
+		// only a lifted camera that is still alive goes back into the game, where Flixel keeps its cameras (under its input layer)
+		deckLayer.removeChildren();
+		for (l in lifted)
+			if (isAlive(l.cam)) FlxG.game.addChildAt(l.sprite, FlxG.game.getChildIndex(FlxG.game._inputContainer));
 		if (deckLayer.parent != null) deckLayer.parent.removeChild(deckLayer);
 		deckLayer = null;
 	}
 	shaders = [];
+	lifted = [];
 }
 
 function now() {
